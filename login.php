@@ -1,27 +1,133 @@
 
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Тілді таңдау
+$allowedLanguages = ['kz', 'ru', 'en'];
+
+if (isset($_GET['lang']) && in_array($_GET['lang'], $allowedLanguages, true)) {
+    $_SESSION['lang'] = $_GET['lang'];
+}
+
+$lang = $_SESSION['lang'] ?? 'kz';
+$htmlLang = $lang === 'kz' ? 'kk' : $lang;
+
+// Аудармалар
+$loginTexts = [
+    'kz' => [
+        'title' => 'Жүйеге кіру',
+        'intro' => 'Жеке кабинетке кіру үшін email мен құпиясөзіңізді енгізіңіз.',
+        'security' => 'Қауіпсіздік қатесі! Сұраныс қабылданбады.',
+        'email_error' => 'Email мекенжайын дұрыс енгізіңіз.',
+        'password_error' => 'Құпиясөзді енгізіңіз.',
+        'login_error' => 'Email немесе құпиясөз қате.',
+        'email' => 'Email',
+        'password' => 'Құпиясөз',
+        'password_placeholder' => 'Құпиясөзіңіз',
+        'button' => 'Кіру',
+        'account' => 'Аккаунтыңыз жоқ па?',
+        'register' => 'Тіркелу'
+    ],
+
+    'ru' => [
+        'title' => 'Вход в систему',
+        'intro' => 'Введите email и пароль, чтобы войти в личный кабинет.',
+        'security' => 'Ошибка безопасности! Запрос отклонён.',
+        'email_error' => 'Введите корректный адрес Email.',
+        'password_error' => 'Введите пароль.',
+        'login_error' => 'Неверный Email или пароль.',
+        'email' => 'Email',
+        'password' => 'Пароль',
+        'password_placeholder' => 'Введите пароль',
+        'button' => 'Войти',
+        'account' => 'Нет аккаунта?',
+        'register' => 'Зарегистрироваться'
+    ],
+
+    'en' => [
+        'title' => 'Log in',
+        'intro' => 'Enter your email and password to access your account.',
+        'security' => 'Security error! Request rejected.',
+        'email_error' => 'Please enter a valid Email address.',
+        'password_error' => 'Please enter your password.',
+        'login_error' => 'Incorrect email or password.',
+        'email' => 'Email',
+        'password' => 'Password',
+        'password_placeholder' => 'Enter your password',
+        'button' => 'Log in',
+        'account' => 'Don’t have an account?',
+        'register' => 'Register'
+    ]
+];
+
+$tLogin = $loginTexts[$lang];
+
+require_once 'db.php';
+
+if (empty($_SESSION['login_token'])) {
+    $_SESSION['login_token'] = bin2hex(random_bytes(32));
+}
+
 $message = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $token = $_POST["csrf_token"] ?? "";
+
+    if (
+        !isset($_SESSION['login_token']) ||
+        !hash_equals($_SESSION['login_token'], $token)
+    ) {
+        die($tLogin['security']);
+    }
+
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $message = "Email мекенжайын дұрыс енгізіңіз.";
+        $message = $tLogin['email_error'];
+
     } elseif ($password === "") {
-        $message = "Құпиясөзді енгізіңіз.";
+        $message = $tLogin['password_error'];
+
     } else {
-        $message = "Кіру формасы толтырылды. Аккаунтты тексеру үшін дерекқор қажет.";
+        $sql = "SELECT * FROM users WHERE email = ?";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([$email]);
+
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($user && password_verify($password, $user["password"])) {
+            session_regenerate_id(true);
+
+            $_SESSION["user_id"] = $user["id"];
+            $_SESSION["user_name"] = $user["name"];
+            $_SESSION["user_email"] = $user["email"];
+            $_SESSION['role'] = $user['role'];
+
+            unset($_SESSION['login_token']);
+
+            header("Location: index.php");
+            exit;
+
+        } else {
+            $message = $tLogin['login_error'];
+        }
     }
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="kk">
+<html lang="<?= htmlspecialchars($htmlLang, ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Жүйеге кіру | AutoMarket</title>
+
+    <title><?= $tLogin['title'] ?> | AutoMarket</title>
+
+    <link rel="stylesheet" href="style.css">
 
     <style>
         * {
@@ -35,37 +141,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             color: #202938;
         }
 
-        header {
-            background: white;
-            padding: 22px 7%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .logo {
-            font-size: 26px;
-            font-weight: bold;
-            text-decoration: none;
-            color: #202938;
-        }
-
-        .logo span {
-            color: #ed4d3d;
-        }
-
-        nav a {
-            margin-left: 20px;
-            text-decoration: none;
-            color: #202938;
-        }
-
         .container {
-            max-width: 500px;
+            max-width: 540px;
             margin: 55px auto;
-            padding: 30px;
+            padding: 35px;
             background: white;
-            border-radius: 12px;
+            border-radius: 14px;
             box-shadow: 0 5px 20px #0000000d;
         }
 
@@ -93,6 +174,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             border: 1px solid #dfe3e9;
             border-radius: 7px;
             font-size: 15px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #ed4d3d;
         }
 
         button {
@@ -130,34 +216,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             font-weight: bold;
         }
 
-        footer {
-            background: #151b26;
-            color: white;
-            padding: 22px;
-            text-align: center;
+        @media (max-width: 600px) {
+            .container {
+                margin: 30px 15px;
+                padding: 25px;
+            }
         }
     </style>
 </head>
 
 <body>
 
-<header>
-    <a href="index.php" class="logo">
-        Auto<span>Market</span>
-    </a>
-
-    <nav>
-        <a href="index.php">Басты бет</a>
-        <a href="index.php#cars">Автокөліктер</a>
-        <a href="register.php">Тіркелу</a>
-    </nav>
-</header>
+<?php include 'header.php'; ?>
 
 <div class="container">
-    <h1>Жүйеге кіру</h1>
+
+    <h1><?= $tLogin['title'] ?></h1>
 
     <p class="intro">
-        Жеке кабинетке кіру үшін email мен құпиясөзіңізді енгізіңіз.
+        <?= $tLogin['intro'] ?>
     </p>
 
     <?php if ($message !== ""): ?>
@@ -167,7 +244,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <?php endif; ?>
 
     <form method="POST" action="login.php">
-        <label>Email</label>
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= htmlspecialchars($_SESSION['login_token'], ENT_QUOTES, 'UTF-8') ?>"
+        >
+
+        <label><?= $tLogin['email'] ?></label>
         <input
             type="email"
             name="email"
@@ -175,26 +259,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             required
         >
 
-        <label>Құпиясөз</label>
+        <label><?= $tLogin['password'] ?></label>
         <input
             type="password"
             name="password"
-            placeholder="Құпиясөзіңіз"
+            placeholder="<?= $tLogin['password_placeholder'] ?>"
             required
         >
 
-        <button type="submit">Кіру</button>
+        <button type="submit"><?= $tLogin['button'] ?></button>
+
     </form>
 
     <p class="bottom">
-        Аккаунтыңыз жоқ па?
-        <a href="register.php">Тіркелу</a>
+        <?= $tLogin['account'] ?>
+        <a href="register.php?lang=<?= urlencode($lang) ?>"><?= $tLogin['register'] ?></a>
     </p>
+
 </div>
 
-<footer>
-    © 2026 AutoMarket. Оқу жобасы.
-</footer>
+<?php include 'footer.php'; ?>
 
 </body>
 </html>

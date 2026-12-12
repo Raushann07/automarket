@@ -1,74 +1,186 @@
 
+/* Негізгі түстер */
+:root {
+    --olive: #697746;
+    --olive-dark: #515d35;
+    --olive-light: #e9eddf;
+    --background: #f5f6f0;
+    --white: #ffffff;
+    --text: #343a29;
+    --muted: #858a75;
+    --border: #e7e9dc;
+    --shadow: 0 8px 28px rgba(52, 58, 41, 0.07);
+}
+
+/* Барлық элементтер */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
 body {
     font-family: Arial, sans-serif;
-    color: #20242c;
-    background: #f7f8fa;
+    color: var(--text);
+    background: var(--background);
+    padding-top: 88px;
+    line-height: 1.5;
 }
 
 a {
-    text-decoration: none;
     color: inherit;
+    text-decoration: none;
 }
 
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+/* Жоғарғы мәзір */
 .header {
-    min-height: 75px;
-    padding: 18px 7%;
-    background: white;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    min-height: 78px !important;
+    padding: 12px 5% !important;
+    background: #ffffff !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 18px !important;
+    flex-wrap: wrap !important;
+    z-index: 9999 !important;
+    box-shadow: 0 3px 18px rgba(52, 58, 41, 0.07) !important;
 }
 
-.logo {
-    font-size: 25px;
-    font-weight: bold;
+/* AutoMarket логотипі */
+.header .logo,
+.header .logo:visited,
+.header .logo:hover,
+.header .logo:active {
+    color: var(--olive) !important;
+    font-size: 25px !important;
+    font-weight: 800 !important;
+    font-family: Arial, sans-serif !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
 }
 
-.logo span {
-    color: #e74c3c;
+.header .logo span {
+    color: var(--text) !important;
 }
 
-nav {
-    display: flex;
-    align-items: center;
-    gap: 25px;
-    flex-wrap: wrap;
+/* Мәзір батырмалары */
+.header .navbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 9px !important;
 }
 
-nav a {
-    font-size: 14px;
+.header .navbar a,
+.header .navbar a:visited {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 11px 17px !important;
+    min-height: 42px !important;
+    border: none !important;
+    border-radius: 14px !important;
+    background: #f5f6f0 !important;
+    color: var(--text) !important;
+    font-family: Arial, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    transition: 0.2s ease !important;
 }
 
+/* Барлық мәзір батырмаларының hover түсі */
+.header .navbar a:hover,
+.header .navbar a:focus {
+    background: var(--olive) !important;
+    color: #ffffff !important;
+    transform: translateY(-2px);
+}
+
+/* Тіркелу мен шығуға бөлек түс бермеу */
+.header .navbar a[href="register.php"],
+.header .navbar a[href="login.php"],
+.header .navbar a[href="logout.php"] {
+    background: #f5f6f0 !important;
+    color: var(--text) !important;
+}
+
+.header .navbar a[href="register.php"]:hover,
+.header .navbar a[href="login.php"]:hover,
+.header .navbar a[href="logout.php"]:hover {
+    background: var(--olive) !important;
+    color: #ffffff !important;
+}
+
+/* Қолданушының аты */
+.header .navbar span {
+    color: var(--text) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+}
+
+/* Негізгі батырмалар */
+.main-btn,
 .register-btn,
-.sell-btn {
-    background: #e74c3c;
-    color: white;
-    padding: 12px 18px;
-    border-radius: 7px;
+.sell-btn,
+.profile-button,
+button,
+.search-box button {
+    border: none;
+    border-radius: 13px;
+    background: var(--olive);
+    color: var(--white);
+    padding: 12px 21px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
 }
 
+.main-btn:hover,
+.register-btn:hover,
+.sell-btn:hover,
+.profile-button:hover,
+button:hover,
+.search-box button:hover {
+    background: var(--olive-dark);
+    color: var(--white);
+    transform: translateY(-2px);
+}
+
+/* Басты бет баннері */
 .hero {
     min-height: 390px;
-    padding: 75px 7%;
-    background: linear-gradient(110deg, #151b28, #39485c);
-    color: white;
+    padding: 70px 7%;
+    background: linear-gradient(115deg, #343a29, #697343);
+    color: var(--white);
     display: flex;
     align-items: center;
+    border-radius: 0 0 28px 28px;
 }
 
 .hero-content {
-    max-width: 600px;
+    max-width: 620px;
 }
 
 .subtitle {
-    color: #e74c3c;
+    color: #dce3bd;
     font-size: 12px;
     font-weight: bold;
     letter-spacing: 2px;
@@ -76,28 +188,18 @@ nav a {
 }
 
 .hero h1 {
-    font-size: clamp(34px, 5vw, 52px);
+    font-size: clamp(32px, 5vw, 50px);
     line-height: 1.15;
     margin-bottom: 18px;
 }
 
 .description {
-    color: #d6dbe3;
+    color: #e4e8d8;
     line-height: 1.7;
-    margin-bottom: 28px;
+    margin-bottom: 25px;
 }
 
-.main-btn,
-.search-box button {
-    display: inline-block;
-    background: #e74c3c;
-    color: white;
-    border: none;
-    border-radius: 7px;
-    padding: 14px 22px;
-    cursor: pointer;
-}
-
+/* Іздеу бөлімі */
 .search-section,
 .cars-section {
     padding: 45px 7%;
@@ -106,23 +208,33 @@ nav a {
 .search-section h2,
 .section-heading h2 {
     margin-bottom: 22px;
+    color: var(--text);
 }
 
 .search-box {
     display: flex;
     gap: 12px;
+    flex-wrap: wrap;
 }
 
 .search-box input,
 .search-box select {
     flex: 1;
-    min-width: 0;
-    padding: 14px;
-    border: 1px solid #ddd;
-    border-radius: 7px;
-    background: white;
+    min-width: 150px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--white);
+    color: var(--text);
+    outline: none;
 }
 
+.search-box input:focus,
+.search-box select:focus {
+    border-color: var(--olive);
+}
+
+/* Көліктер тізімі */
 .section-heading {
     display: flex;
     justify-content: space-between;
@@ -142,21 +254,24 @@ nav a {
 }
 
 .car-card {
-    background: white;
-    border-radius: 12px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 19px;
     overflow: hidden;
-    box-shadow: 0 4px 18px #0000000d;
-    transition: transform 0.2s;
+    box-shadow: var(--shadow);
+    transition: 0.25s ease;
 }
 
 .car-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(52, 58, 41, 0.12);
 }
 
 .car-card img {
     width: 100%;
-    height: 200px;
+    height: 205px;
     object-fit: cover;
+    display: block;
 }
 
 .car-info {
@@ -165,13 +280,15 @@ nav a {
 
 .car-year,
 .car-city {
-    color: #7b8492;
+    color: var(--muted);
     font-size: 13px;
-    margin-bottom: 10px;
+    margin-bottom: 9px;
 }
 
 .car-info h3 {
     margin-bottom: 12px;
+    color: var(--text);
+    font-size: 19px;
 }
 
 .car-bottom {
@@ -183,47 +300,225 @@ nav a {
 }
 
 .car-bottom strong {
-    color: #e74c3c;
+    color: var(--olive);
+    font-size: 17px;
 }
 
 .car-bottom a {
+    color: var(--olive);
     font-size: 13px;
+    font-weight: bold;
+}
+
+.car-bottom a:hover {
+    color: var(--olive-dark);
 }
 
 .empty-message {
-    padding: 20px 0;
-    color: #7b8492;
+    padding: 25px 0;
+    color: var(--muted);
 }
 
+/* Тіркелу және кіру беттері */
+.container {
+    max-width: 550px;
+    width: 92%;
+    margin: 35px auto;
+    padding: 32px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+}
+
+.container h1,
+.container h2 {
+    color: var(--text);
+    margin-bottom: 22px;
+    text-align: center;
+}
+
+.container form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.container label {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.container input,
+.container select,
+.container textarea {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fafbf7;
+    color: var(--text);
+    outline: none;
+}
+
+.container input:focus,
+.container select:focus,
+.container textarea:focus {
+    border-color: var(--olive);
+}
+
+.container button {
+    width: 100%;
+    margin-top: 8px;
+    background: var(--olive);
+    color: white;
+    border-radius: 13px;
+}
+
+.container button:hover {
+    background: var(--olive-dark);
+}
+
+/* Кіру және тіркелу сілтемелері */
+.container a {
+    color: var(--olive);
+}
+
+.container a:hover {
+    color: var(--olive-dark);
+}
+
+/* Хабарламалар */
+.message {
+    padding: 13px 16px;
+    margin: 15px 0;
+    border-radius: 12px;
+    background: var(--olive-light);
+    color: var(--text);
+    font-size: 14px;
+}
+
+/* Профиль беті */
+.profile-section {
+    background: var(--background);
+}
+
+.profile-card {
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+}
+
+.profile-button {
+    display: block;
+    width: fit-content;
+    margin: 25px auto 0;
+    text-align: center;
+    text-decoration: none;
+    background: var(--olive);
+    color: white;
+    border-radius: 13px;
+}
+
+.profile-button:hover {
+    background: var(--olive-dark);
+    color: white;
+}
+
+/* Беттерді ауыстыру */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 35px 0;
+}
+
+.pagination a,
+.pagination span {
+    padding: 10px 15px;
+    border-radius: 11px;
+    background: var(--white);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.pagination a:hover,
+.pagination .active {
+    background: var(--olive);
+    color: var(--white);
+}
+
+/* Таңдаулылар және көлік ақпараты */
+.favorite-card,
+.car-detail {
+    background: var(--white);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+}
+
+/* Төменгі бөлім */
 .footer {
     padding: 30px 7%;
-    background: #151b28;
-    color: white;
+    background: #343a29;
+    color: var(--white);
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 20px;
     flex-wrap: wrap;
 }
 
-@media (max-width: 800px) {
+.footer a:hover {
+    color: #dce3bd;
+}
+
+/* Планшетке бейімдеу */
+@media (max-width: 950px) {
+    .header {
+        justify-content: center !important;
+        padding: 12px 4% !important;
+    }
+
+    .header .navbar {
+        justify-content: center !important;
+    }
+
     .cars-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    .header {
-        align-items: flex-start;
-    }
-
-    nav {
-        gap: 12px;
-    }
 }
 
-@media (max-width: 550px) {
-    .header,
-    .section-heading {
-        flex-direction: column;
-        align-items: flex-start;
+/* Телефонға бейімдеу */
+@media (max-width: 600px) {
+    body {
+        padding-top: 0;
+    }
+
+    .header {
+        position: relative !important;
+        gap: 12px !important;
+    }
+
+    .header .navbar {
+        justify-content: center !important;
+        gap: 7px !important;
+    }
+
+    .header .navbar a {
+        padding: 9px 11px !important;
+        font-size: 12px !important;
+    }
+
+    .hero {
+        min-height: 330px;
+        padding: 50px 6%;
+    }
+
+    .search-section,
+    .cars-section {
+        padding: 30px 5%;
     }
 
     .search-box {
@@ -234,11 +529,17 @@ nav a {
         grid-template-columns: 1fr;
     }
 
-    .hero {
-        padding: 55px 7%;
+    .section-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .container {
+        padding: 24px 18px;
     }
 
     .footer {
         flex-direction: column;
+        text-align: center;
     }
 }

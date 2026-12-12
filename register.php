@@ -1,8 +1,117 @@
 
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Тілді таңдау
+$allowedLanguages = ['kz', 'ru', 'en'];
+
+if (isset($_GET['lang']) && in_array($_GET['lang'], $allowedLanguages, true)) {
+    $_SESSION['lang'] = $_GET['lang'];
+}
+
+$lang = $_SESSION['lang'] ?? 'kz';
+$htmlLang = $lang === 'kz' ? 'kk' : $lang;
+
+// Аудармалар
+$registerTexts = [
+    'kz' => [
+        'title' => 'Тіркелу',
+        'intro' => 'AutoMarket платформасына тіркеліп, өзіңізге қажетті автокөлікті табыңыз.',
+        'security' => 'Қауіпсіздік қатесі! Сұраныс қабылданбады.',
+        'required' => 'Барлық өрісті толтырыңыз.',
+        'name_error' => 'Аты-жөніңіз кемінде 2 таңбадан тұруы керек.',
+        'email_error' => 'Email мекенжайын дұрыс енгізіңіз.',
+        'password_error' => 'Құпиясөз кемінде 8 таңба болуы керек.',
+        'confirm_error' => 'Құпиясөздер сәйкес келмейді.',
+        'exists' => 'Бұл email бұрын тіркелген.',
+        'success' => 'Тіркелу сәтті аяқталды! Енді жүйеге кіре аласыз.',
+        'register_error' => 'Тіркелу кезінде қате пайда болды.',
+        'name' => 'Аты-жөніңіз',
+        'name_placeholder' => 'Атыңызды енгізіңіз',
+        'email' => 'Email',
+        'password' => 'Құпиясөз',
+        'password_placeholder' => 'Кемінде 8 таңба',
+        'confirm' => 'Құпиясөзді қайталаңыз',
+        'confirm_placeholder' => 'Құпиясөзді қайталаңыз',
+        'button' => 'Тіркелу',
+        'account' => 'Аккаунтыңыз бар ма?',
+        'login' => 'Жүйеге кіру'
+    ],
+
+    'ru' => [
+        'title' => 'Регистрация',
+        'intro' => 'Зарегистрируйтесь на платформе AutoMarket и найдите подходящий для себя автомобиль.',
+        'security' => 'Ошибка безопасности! Запрос отклонён.',
+        'required' => 'Заполните все поля.',
+        'name_error' => 'Имя должно содержать не менее 2 символов.',
+        'email_error' => 'Введите корректный адрес Email.',
+        'password_error' => 'Пароль должен содержать не менее 8 символов.',
+        'confirm_error' => 'Пароли не совпадают.',
+        'exists' => 'Этот Email уже зарегистрирован.',
+        'success' => 'Регистрация успешно завершена! Теперь вы можете войти в систему.',
+        'register_error' => 'Произошла ошибка при регистрации.',
+        'name' => 'Ваше имя',
+        'name_placeholder' => 'Введите ваше имя',
+        'email' => 'Email',
+        'password' => 'Пароль',
+        'password_placeholder' => 'Минимум 8 символов',
+        'confirm' => 'Повторите пароль',
+        'confirm_placeholder' => 'Повторите пароль',
+        'button' => 'Зарегистрироваться',
+        'account' => 'Уже есть аккаунт?',
+        'login' => 'Войти в систему'
+    ],
+
+    'en' => [
+        'title' => 'Registration',
+        'intro' => 'Register on the AutoMarket platform and find the car you need.',
+        'security' => 'Security error! Request rejected.',
+        'required' => 'Please fill in all fields.',
+        'name_error' => 'Your name must contain at least 2 characters.',
+        'email_error' => 'Please enter a valid Email address.',
+        'password_error' => 'Password must contain at least 8 characters.',
+        'confirm_error' => 'Passwords do not match.',
+        'exists' => 'This email is already registered.',
+        'success' => 'Registration completed successfully! You can now log in.',
+        'register_error' => 'An error occurred during registration.',
+        'name' => 'Full name',
+        'name_placeholder' => 'Enter your name',
+        'email' => 'Email',
+        'password' => 'Password',
+        'password_placeholder' => 'At least 8 characters',
+        'confirm' => 'Confirm password',
+        'confirm_placeholder' => 'Repeat your password',
+        'button' => 'Register',
+        'account' => 'Already have an account?',
+        'login' => 'Log in'
+    ]
+];
+
+$tRegister = $registerTexts[$lang];
+
+require_once 'db.php';
+
+if (empty($_SESSION['register_token'])) {
+    $_SESSION['register_token'] = bin2hex(random_bytes(32));
+}
+
 $message = "";
+$name = "";
+$email = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $token = $_POST["csrf_token"] ?? "";
+
+    if (
+        !isset($_SESSION['register_token']) ||
+        !hash_equals($_SESSION['register_token'], $token)
+    ) {
+        die($tRegister['security']);
+    }
+
     $name = trim($_POST["name"] ?? "");
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
@@ -10,63 +119,70 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if ($name === "" || $email === "" ||
         $password === "" || $confirm === "") {
-        $message = "Барлық өрісті толтырыңыз.";
+
+        $message = $tRegister['required'];
+
+    } elseif (strlen($name) < 2) {
+        $message = $tRegister['name_error'];
+
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $message = "Email мекенжайын дұрыс енгізіңіз.";
+        $message = $tRegister['email_error'];
+
     } elseif (strlen($password) < 8) {
-        $message = "Құпиясөз кемінде 8 таңба болуы керек.";
+        $message = $tRegister['password_error'];
+
     } elseif ($password !== $confirm) {
-        $message = "Құпиясөздер сәйкес келмейді.";
+        $message = $tRegister['confirm_error'];
+
     } else {
-        $message = "Форма сәтті толтырылды!";
+        try {
+            $check = $pdo->prepare(
+                "SELECT id FROM users WHERE email = ?"
+            );
+            $check->execute([$email]);
+
+            if ($check->fetch()) {
+                $message = $tRegister['exists'];
+
+            } else {
+                $hashedPassword = password_hash(
+                    $password,
+                    PASSWORD_DEFAULT
+                );
+
+                $sql = "INSERT INTO users (name, email, password)
+                        VALUES (?, ?, ?)";
+
+                $stmt = $pdo->prepare($sql);
+                $stmt->execute([
+                    $name,
+                    $email,
+                    $hashedPassword
+                ]);
+
+                $message = $tRegister['success'];
+
+                $name = "";
+                $email = "";
+            }
+
+        } catch (PDOException $e) {
+            $message = $tRegister['register_error'];
+        }
     }
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="kk">
+<html lang="<?= htmlspecialchars($htmlLang, ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Тіркелу | AutoMarket</title>
+    <title><?= $tRegister['title'] ?> | AutoMarket</title>
+
+    <link rel="stylesheet" href="style.css">
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f5f7fa;
-            color: #202938;
-        }
-
-        header {
-            background: white;
-            padding: 22px 7%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .logo {
-            font-size: 26px;
-            font-weight: bold;
-            text-decoration: none;
-            color: #202938;
-        }
-
-        .logo span {
-            color: #ed4d3d;
-        }
-
-        nav a {
-            margin-left: 20px;
-            text-decoration: none;
-            color: #202938;
-        }
-
         .container {
             max-width: 500px;
             margin: 45px auto;
@@ -76,7 +192,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             box-shadow: 0 5px 20px #0000000d;
         }
 
-        h1 {
+        .container h1 {
             margin-bottom: 10px;
         }
 
@@ -86,14 +202,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             margin-bottom: 25px;
         }
 
-        label {
+        .container label {
             display: block;
             margin-top: 17px;
             font-weight: bold;
             font-size: 14px;
         }
 
-        input {
+        .container input {
             width: 100%;
             padding: 13px;
             margin-top: 8px;
@@ -102,7 +218,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             font-size: 15px;
         }
 
-        button {
+        .container button {
             width: 100%;
             padding: 14px;
             margin-top: 25px;
@@ -114,7 +230,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             cursor: pointer;
         }
 
-        button:hover {
+        .container button:hover {
             background: #d93d30;
         }
 
@@ -136,36 +252,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             text-decoration: none;
             font-weight: bold;
         }
-
-        footer {
-            background: #151b26;
-            color: white;
-            padding: 22px;
-            text-align: center;
-        }
     </style>
 </head>
 
 <body>
 
-<header>
-    <a href="index.php" class="logo">
-        Auto<span>Market</span>
-    </a>
-
-    <nav>
-        <a href="index.php">Басты бет</a>
-        <a href="index.php#cars">Автокөліктер</a>
-        <a href="login.php">Кіру</a>
-    </nav>
-</header>
+<?php include 'header.php'; ?>
 
 <div class="container">
-    <h1>Тіркелу</h1>
+    <h1><?= $tRegister['title'] ?></h1>
 
     <p class="intro">
-        AutoMarket платформасына тіркеліп,
-        өзіңізге қажетті автокөлікті табыңыз.
+        <?= $tRegister['intro'] ?>
     </p>
 
     <?php if ($message !== ""): ?>
@@ -175,53 +273,64 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <?php endif; ?>
 
     <form method="POST" action="register.php">
-        <label>Аты-жөніңіз</label>
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= htmlspecialchars($_SESSION['register_token'], ENT_QUOTES, 'UTF-8') ?>"
+        >
+
+        <label><?= $tRegister['name'] ?></label>
         <input
             type="text"
             name="name"
-            placeholder="Атыңызды енгізіңіз"
+            placeholder="<?= $tRegister['name_placeholder'] ?>"
+            value="<?= htmlspecialchars($name, ENT_QUOTES, "UTF-8") ?>"
+            autocomplete="name"
             required
             minlength="2"
         >
 
-        <label>Email</label>
+        <label><?= $tRegister['email'] ?></label>
         <input
             type="email"
             name="email"
             placeholder="name@example.com"
+            value="<?= htmlspecialchars($email, ENT_QUOTES, "UTF-8") ?>"
+            autocomplete="email"
             required
         >
 
-        <label>Құпиясөз</label>
+        <label><?= $tRegister['password'] ?></label>
         <input
             type="password"
             name="password"
-            placeholder="Кемінде 8 таңба"
+            placeholder="<?= $tRegister['password_placeholder'] ?>"
+            autocomplete="new-password"
             minlength="8"
             required
         >
 
-        <label>Құпиясөзді қайталаңыз</label>
+        <label><?= $tRegister['confirm'] ?></label>
         <input
             type="password"
             name="confirm_password"
-            placeholder="Құпиясөзді қайталаңыз"
+            placeholder="<?= $tRegister['confirm_placeholder'] ?>"
+            autocomplete="new-password"
             minlength="8"
             required
         >
 
-        <button type="submit">Тіркелу</button>
+        <button type="submit"><?= $tRegister['button'] ?></button>
     </form>
 
     <p class="bottom">
-        Аккаунтыңыз бар ма?
-        <a href="login.php">Жүйеге кіру</a>
+        <?= $tRegister['account'] ?>
+        <a href="login.php?lang=<?= urlencode($lang) ?>"><?= $tRegister['login'] ?></a>
     </p>
 </div>
 
-<footer>
-    © 2026 AutoMarket. Оқу жобасы.
-</footer>
+<?php include 'footer.php'; ?>
 
 </body>
 </html>

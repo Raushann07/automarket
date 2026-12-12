@@ -6,8 +6,69 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once 'db.php';
 
+// Тілді таңдау
+$allowedLanguages = ['kz', 'ru', 'en'];
+
+if (isset($_GET['lang']) && in_array($_GET['lang'], $allowedLanguages, true)) {
+    $_SESSION['lang'] = $_GET['lang'];
+}
+
+$lang = $_SESSION['lang'] ?? 'kz';
+$htmlLang = $lang === 'kz' ? 'kk' : $lang;
+
+// Аудармалар
+$texts = [
+    'kz' => [
+        'title' => 'Таңдаулы автокөліктер',
+        'year' => 'Жылы:',
+        'city' => 'Қала:',
+        'details' => 'Толығырақ',
+        'remove' => 'Таңдаулылардан өшіру',
+        'removed' => 'Көлік таңдаулылардан өшірілді.',
+        'empty_title' => 'Таңдаулы автокөліктер әзірге жоқ',
+        'empty_text' => 'Ұнаған көліктеріңізді таңдаулыларға қосыңыз.',
+        'view_cars' => 'Автокөліктерді көру',
+        'security' => 'Қауіпсіздік қатесі!',
+        'price' => 'Бағасы:',
+        'no_image' => 'Фото жоқ'
+    ],
+
+    'ru' => [
+        'title' => 'Избранные автомобили',
+        'year' => 'Год:',
+        'city' => 'Город:',
+        'details' => 'Подробнее',
+        'remove' => 'Удалить из избранного',
+        'removed' => 'Автомобиль удалён из избранного.',
+        'empty_title' => 'В избранном пока нет автомобилей',
+        'empty_text' => 'Добавьте понравившиеся автомобили в избранное.',
+        'view_cars' => 'Смотреть автомобили',
+        'security' => 'Ошибка безопасности!',
+        'price' => 'Цена:',
+        'no_image' => 'Нет фото'
+    ],
+
+    'en' => [
+        'title' => 'Favorite cars',
+        'year' => 'Year:',
+        'city' => 'City:',
+        'details' => 'Details',
+        'remove' => 'Remove from favorites',
+        'removed' => 'Car removed from favorites.',
+        'empty_title' => 'No favorite cars yet',
+        'empty_text' => 'Add the cars you like to your favorites.',
+        'view_cars' => 'Browse cars',
+        'security' => 'Security error!',
+        'price' => 'Price:',
+        'no_image' => 'No photo'
+    ]
+];
+
+$tFavorites = $texts[$lang];
+
+// Кіруді тексеру
 if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
+    header("Location: login.php?lang=" . urlencode($lang));
     exit;
 }
 
@@ -19,6 +80,7 @@ if (empty($_SESSION['favorites_token'])) {
 
 $message = "";
 
+// Таңдаулылардан өшіру
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $token = $_POST['csrf_token'] ?? '';
 
@@ -26,7 +88,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         !isset($_SESSION['favorites_token']) ||
         !hash_equals($_SESSION['favorites_token'], $token)
     ) {
-        die("Қауіпсіздік қатесі!");
+        die($tFavorites['security']);
     }
 
     $carId = (int)($_POST['car_id'] ?? 0);
@@ -37,10 +99,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         );
         $stmt->execute([$userId, $carId]);
 
-        $message = "Көлік таңдаулылардан өшірілді.";
+        $message = $tFavorites['removed'];
     }
 }
 
+// Таңдаулы көліктерді алу
 $sql = "SELECT c.*
         FROM favorites f
         INNER JOIN cars c ON f.car_id = c.id
@@ -50,14 +113,48 @@ $sql = "SELECT c.*
 $stmt = $pdo->prepare($sql);
 $stmt->execute([$userId]);
 $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Суреттің дұрыс жолын анықтау
+function getFavoriteImage($image)
+{
+    $image = trim((string)$image);
+
+    if ($image === '') {
+        return '';
+    }
+
+    // Интернеттегі толық сілтеме
+    if (filter_var($image, FILTER_VALIDATE_URL)) {
+        $scheme = strtolower(parse_url($image, PHP_URL_SCHEME));
+
+        if (in_array($scheme, ['http', 'https'], true)) {
+            return $image;
+        }
+
+        return '';
+    }
+
+    // Жергілікті сурет жолы
+    $image = str_replace('\\', '/', $image);
+    $image = ltrim($image, '/');
+
+    // Егер тек файл атауы сақталса
+    if (strpos($image, '/') === false) {
+        $image = 'uploads/cars/' . $image;
+    }
+
+    return $image;
+}
 ?>
 
 <!DOCTYPE html>
-<html lang="kk">
+<html lang="<?= htmlspecialchars($htmlLang) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Таңдаулылар | AutoMarket</title>
+
+    <title><?= htmlspecialchars($tFavorites['title']) ?> | AutoMarket</title>
+
     <link rel="stylesheet" href="style.css">
 
     <style>
@@ -79,15 +176,25 @@ $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         .favorite-card {
             background: white;
-            border-radius: 12px;
+            border-radius: 14px;
             overflow: hidden;
             box-shadow: 0 4px 18px #0000000d;
         }
 
         .favorite-card img {
+            display: block;
             width: 100%;
             height: 200px;
             object-fit: cover;
+        }
+
+        .favorite-no-image {
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #edf0e3;
+            color: #697343;
         }
 
         .favorite-info {
@@ -96,12 +203,17 @@ $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         .favorite-info h3 {
             margin-bottom: 10px;
+            color: #343a29;
+        }
+
+        .favorite-info p {
+            margin: 8px 0;
         }
 
         .favorite-price {
             color: #697343;
             font-weight: bold;
-            margin: 15px 0;
+            margin: 15px 0 !important;
         }
 
         .favorite-info a,
@@ -122,6 +234,11 @@ $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
             background: #858d5c;
         }
 
+        .favorite-info a:hover,
+        .favorite-info button:hover {
+            background: #515b32;
+        }
+
         .empty-favorites {
             padding: 35px;
             background: white;
@@ -136,6 +253,7 @@ $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
             background: #697343;
             color: white;
             border-radius: 7px;
+            text-decoration: none;
         }
 
         .message {
@@ -165,7 +283,7 @@ $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 <section class="favorites-section">
 
-    <h1>Таңдаулы автокөліктер</h1>
+    <h1><?= htmlspecialchars($tFavorites['title']) ?></h1>
 
     <?php if ($message !== ""): ?>
         <div class="message">
@@ -179,19 +297,30 @@ $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             <?php foreach ($cars as $car): ?>
 
+                <?php
+                $imageUrl = getFavoriteImage($car['image'] ?? '');
+                ?>
+
                 <div class="favorite-card">
 
-                    <?php
-                    $image = $car['image'] ?? '';
-                    $validImage = filter_var($image, FILTER_VALIDATE_URL)
-                        && in_array(parse_url($image, PHP_URL_SCHEME), ['http', 'https']);
-                    ?>
+                    <?php if ($imageUrl !== ''): ?>
 
-                    <?php if ($validImage): ?>
                         <img
-                            src="<?= htmlspecialchars($image, ENT_QUOTES, 'UTF-8') ?>"
-                            alt="Автокөлік"
+                            src="<?= htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') ?>"
+                            alt="<?= htmlspecialchars($car['brand'] . ' ' . $car['model'], ENT_QUOTES, 'UTF-8') ?>"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
                         >
+
+                        <div class="favorite-no-image" style="display:none;">
+                            <?= htmlspecialchars($tFavorites['no_image']) ?>
+                        </div>
+
+                    <?php else: ?>
+
+                        <div class="favorite-no-image">
+                            <?= htmlspecialchars($tFavorites['no_image']) ?>
+                        </div>
+
                     <?php endif; ?>
 
                     <div class="favorite-info">
@@ -201,22 +330,28 @@ $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </h3>
 
                         <p>
-                            Жылы: <?= (int)$car['year'] ?>
+                            <?= htmlspecialchars($tFavorites['year']) ?>
+                            <?= (int)$car['year'] ?>
                         </p>
 
                         <p>
-                            Қала: <?= htmlspecialchars($car['city'], ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars($tFavorites['city']) ?>
+                            <?= htmlspecialchars($car['city'], ENT_QUOTES, 'UTF-8') ?>
                         </p>
 
                         <p class="favorite-price">
+                            <?= htmlspecialchars($tFavorites['price']) ?>
                             <?= number_format((float)$car['price'], 0, '.', ' ') ?> ₸
                         </p>
 
-                        <a href="car_detail.php?id=<?= (int)$car['id'] ?>">
-                            Толығырақ
+                        <a href="car_detail.php?id=<?= (int)$car['id'] ?>&lang=<?= urlencode($lang) ?>">
+                            <?= htmlspecialchars($tFavorites['details']) ?>
                         </a>
 
-                        <form method="POST" action="favorites.php" style="display:inline;">
+                        <form method="POST"
+                              action="favorites.php?lang=<?= urlencode($lang) ?>"
+                              style="display:inline;">
+
                             <input
                                 type="hidden"
                                 name="csrf_token"
@@ -230,7 +365,7 @@ $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             >
 
                             <button type="submit">
-                                Таңдаулылардан өшіру
+                                <?= htmlspecialchars($tFavorites['remove']) ?>
                             </button>
                         </form>
 
@@ -244,9 +379,13 @@ $cars = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <?php else: ?>
 
         <div class="empty-favorites">
-            <h3>Таңдаулы автокөліктер әзірге жоқ</h3>
-            <p>Ұнаған көліктеріңізді таңдаулыларға қосыңыз.</p>
-            <a href="index.php#cars">Автокөліктерді көру</a>
+            <h3><?= htmlspecialchars($tFavorites['empty_title']) ?></h3>
+
+            <p><?= htmlspecialchars($tFavorites['empty_text']) ?></p>
+
+            <a href="cars.php?lang=<?= urlencode($lang) ?>">
+                <?= htmlspecialchars($tFavorites['view_cars']) ?>
+            </a>
         </div>
 
     <?php endif; ?>

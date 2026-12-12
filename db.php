@@ -1,8 +1,9 @@
 <?php
-$host = 'localhost';
-$dbname = 'automarket';
-$username = 'root';
-$password = '';
+
+$host = "sql102.infinityfree.com";
+$dbname = "if0_43634906_automarket";
+$username = "if0_43634906";
+$password = "WfDPzm70j2T";
 
 try {
     $pdo = new PDO(
@@ -11,8 +12,13 @@ try {
         $password
     );
 
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(
+        PDO::ATTR_ERRMODE,
+        PDO::ERRMODE_EXCEPTION
+    );
 
 } catch (PDOException $e) {
-    die("Дерекқорға қосылу қатесі: " . $e->getMessage());
+    error_log($e->getMessage());
+    die("Дерекқорға қосылу қатесі. Код: " . 
+        htmlspecialchars((string)$e->getCode()));
 }
